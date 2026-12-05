@@ -87,10 +87,17 @@ def parse_schedule_section(raw_html: str | None, group_id: str) -> dict[str, str
 
 def extract_schedules(api_data: Any, group_id: str) -> dict[str, dict[str, str] | None]:
     """Extract Today and Tomorrow schedules for the target group."""
-    if not isinstance(api_data, list) or not api_data:
-        raise ValueError("Unexpected API response format: expected non-empty list")
+    if isinstance(api_data, dict) and isinstance(api_data.get("hydra:member"), list):
+        items = api_data["hydra:member"]
+    elif isinstance(api_data, list):
+        items = api_data
+    else:
+        raise ValueError("Unexpected API response format: expected list or hydra:member collection")
 
-    menu_items = api_data[0].get("menuItems", [])
+    if not items:
+        raise ValueError("Unexpected API response format: collection is empty")
+
+    menu_items = items[0].get("menuItems", [])
     items_by_name = {item.get("name"): item for item in menu_items if isinstance(item, dict)}
 
     today_raw = (items_by_name.get("Today") or {}).get("rawHtml")
